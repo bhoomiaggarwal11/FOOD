@@ -16,16 +16,15 @@ export default function App() {
   const { pathname } = useLocation()
   const isAuth = pathname === '/login' || pathname === '/signup'
 
-  // Keep the branded startup screen visible briefly while the first page paints.
+  // Keep the branded startup screen visible for 3 seconds while the first page paints.
   useEffect(() => {
     const loader = document.getElementById('site-loader')
     if (!loader) return
-    // A fast React mount should not make the round loader flash past unnoticed.
-    const minimumVisibleMs = 12000
+    const minimumVisibleMs = 3000
     const remaining = Math.max(0, minimumVisibleMs - window.performance.now())
     const timer = window.setTimeout(() => {
       loader.classList.add('site-loader--hidden')
-      window.setTimeout(() => loader.remove(), 450)
+      window.setTimeout(() => loader.remove(), 480)
     }, remaining)
     return () => window.clearTimeout(timer)
   }, [])
