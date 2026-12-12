@@ -21,7 +21,7 @@ export default function App() {
     const loader = document.getElementById('site-loader')
     if (!loader) return
     // A fast React mount should not make the round loader flash past unnoticed.
-    const minimumVisibleMs = 12000
+    const minimumVisibleMs = 4000
     const remaining = Math.max(0, minimumVisibleMs - window.performance.now())
     const timer = window.setTimeout(() => {
       loader.classList.add('site-loader--hidden')
