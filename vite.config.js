@@ -2,6 +2,6 @@
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  base: '/FOOD/',
+  base: process.env.GITHUB_ACTIONS ? '/FOOD/' : '/',
   plugins: [react()],
 })
