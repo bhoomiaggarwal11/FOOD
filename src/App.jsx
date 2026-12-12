@@ -16,6 +16,17 @@ export default function App() {
   const { pathname } = useLocation()
   const isAuth = pathname === '/login' || pathname === '/signup'
 
+  // Keep the branded startup screen visible briefly while the first page paints.
+  useEffect(() => {
+    const loader = document.getElementById('site-loader')
+    if (!loader) return
+    const timer = window.setTimeout(() => {
+      loader.classList.add('site-loader--hidden')
+      window.setTimeout(() => loader.remove(), 450)
+    }, 850)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   // Add/remove auth-body class so padding-top:0 applies on auth pages
   useEffect(() => {
     if (isAuth) {

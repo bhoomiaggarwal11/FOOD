@@ -8,6 +8,75 @@
 @import './signup.css';
 @import './restaurants.css';
 
+/* Branded first-load screen */
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: grid;
+  place-items: center;
+  background: #100d0b;
+  color: #f6eee7;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 420ms ease, visibility 420ms ease;
+}
+.site-loader--hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.site-loader__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.site-loader__mark {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  animation: loaderGlow 1.15s ease-in-out infinite alternate;
+}
+.site-loader__wordmark {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+.site-loader__message {
+  color: #a99a8d;
+  font-size: 13px;
+  letter-spacing: .04em;
+}
+.site-loader__track {
+  width: 126px;
+  height: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: #33251e;
+}
+.site-loader__track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #e96c2d;
+  animation: loaderProgress 900ms ease-in-out infinite;
+}
+@keyframes loaderGlow {
+  from { transform: scale(.94); filter: drop-shadow(0 0 4px #e96c2d55); }
+  to { transform: scale(1.04); filter: drop-shadow(0 0 15px #e96c2d99); }
+}
+@keyframes loaderProgress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-loader, .site-loader__mark, .site-loader__track span { animation: none; transition-duration: 0ms; }
+}
+
 /* ── Body padding for fixed nav ── */
 body { padding-top: 60px; }
 body.auth-body { padding-top: 0; }
