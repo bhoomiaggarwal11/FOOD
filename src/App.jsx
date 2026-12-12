@@ -1,0 +1,46 @@
+import { useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import CartDrawer from './components/CartDrawer'
+import Toast from './components/Toast'
+import Home from './pages/Home'
+import Explore from './pages/Explore'
+import Restaurants from './pages/Restaurants'
+import Offers from './pages/Offers'
+import Profile from './pages/Profile'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
+import NotFound from './pages/NotFound'
+
+export default function App() {
+  const { pathname } = useLocation()
+  const isAuth = pathname === '/login' || pathname === '/signup'
+
+  // Add/remove auth-body class so padding-top:0 applies on auth pages
+  useEffect(() => {
+    if (isAuth) {
+      document.body.classList.add('auth-body')
+    } else {
+      document.body.classList.remove('auth-body')
+    }
+  }, [isAuth])
+
+  return (
+    <>
+      {!isAuth && <Navbar />}
+      <CartDrawer />
+      <Toast />
+      <Routes>
+        <Route path="/"            element={<Home />} />
+        <Route path="/explore"     element={<Explore />} />
+        <Route path="/restaurants/:restaurantId" element={<Restaurants />} />
+        <Route path="/restaurants" element={<Restaurants />} />
+        <Route path="/offers"      element={<Offers />} />
+        <Route path="/profile"     element={<Profile />} />
+        <Route path="/login"       element={<Login />} />
+        <Route path="/signup"      element={<Signup />} />
+        <Route path="*"            element={<NotFound />} />
+      </Routes>
+    </>
+  )
+}
