@@ -20,9 +20,14 @@ const STEPS = [
 ]
 
 export default function CheckoutModal({ onClose }) {
-  const { grandTotal, submitOrder, cart, itemTotal, discount, delivery, taxes, coupon } = useAppContext()
+  const { grandTotal, submitOrder, cart, itemTotal, discount, delivery, taxes, coupon, user } = useAppContext()
 
-  const [address, setAddress] = useState('home')
+  const savedAddrText = [user?.address, user?.city, user?.pincode].filter(Boolean).join(', ')
+  const addressOptions = savedAddrText
+    ? [{ id: savedAddrText, label: '📍 Saved Address', sub: savedAddrText }, ...ADDRESSES]
+    : ADDRESSES
+
+  const [address, setAddress] = useState(() => addressOptions[0]?.id || 'home')
   const [payment, setPayment] = useState('UPI (Google Pay / PhonePe)')
   const [phase, setPhase]     = useState('form')   // 'form' | 'processing' | 'success'
   const [doneSteps, setDone]  = useState([])
@@ -59,7 +64,7 @@ export default function CheckoutModal({ onClose }) {
             </div>
 
             <div className="checkout-step-title">📍 1. Delivery Address</div>
-            {ADDRESSES.map(a => (
+            {addressOptions.map(a => (
               <label
                 key={a.id}
                 className={`checkout-option${address === a.id ? ' selected' : ''}`}

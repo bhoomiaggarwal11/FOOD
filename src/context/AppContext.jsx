@@ -18,7 +18,18 @@ function lsGet(key, fallback) {
   }
 }
 function lsSet(key, value) {
-  localStorage.setItem(key, JSON.stringify(value))
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function defaultNameFromEmail(email) {
+  const local = (email || '').split('@')[0] || ''
+  const cleaned = local.replace(/[._-]+/g, ' ').trim()
+  if (!cleaned) return ''
+  return cleaned.replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 // ── Promises that simulate backend calls ─────────────────────────────────────
@@ -60,9 +71,27 @@ export function assignRiderPromise() {
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 export function AppProvider({ children }) {
-  // ── useState: theme ──────────────────────────────────────────────────────
+  // ── useState: theme & diet ───────────────────────────────────────────────
   const [theme, setTheme] = useState(() => lsGet('ember-theme', 'dark'))
-  const [dietFilter, setDietFilter] = useState('all')
+  const [dietFilter, setDietFilter] = useState(() => lsGet('ember-diet', 'all'))
+
+  // ── useState: user profile & accounts (persisted in localStorage) ────────
+  const [user, setUser] = useState(() => {
+    const saved = lsGet('ember-user', null)
+    if (!saved || typeof saved !== 'object' || saved.loggedIn !== true) {
+      return { loggedIn: false }
+    }
+    return {
+      name: saved.name || '',
+      email: saved.email || '',
+      phone: saved.phone || '',
+      address: saved.address || '',
+      city: saved.city || '',
+      pincode: saved.pincode || '',
+      loggedIn: true,
+      remember: saved.remember ?? true,
+    }
+  })
 
   // ── useState: cart array ─────────────────────────────────────────────────
   const [cart, setCart] = useState(() => lsGet('ember-cart', []))
@@ -93,6 +122,135 @@ export function AppProvider({ children }) {
       document.documentElement.removeAttribute('data-theme')
     }
   }, [theme])
+
+  // ── useEffect: sync diet filter to localStorage ─────────────────────────
+  useEffect(() => {
+    lsSet('ember-diet', dietFilter)
+  }, [dietFilter])
+
+  // ── useEffect: sync user profile to localStorage ────────────────────────
+  useEffect(() => {
+    if (user?.loggedIn) {
+      lsSet('ember-user', user)
+    } else {
+      localStorage.removeItem('ember-user')
+    }
+  }, [user])
+
+  // ── Auth & Profile helpers ──────────────────────────────────────────────
+  function updateProfile(updates) {
+    setUser((prev) => {
+      const next = { ...prev, ...updates }
+      const emailKey = (next.email || '').trim().toLowerCase()
+      if (emailKey) {
+        const accounts = lsGet('ember-accounts', {})
+        if (accounts[emailKey]) {
+          accounts[emailKey] = {
+            ...accounts[emailKey],
+            name: next.name || accounts[emailKey].name || '',
+            email: next.email.trim(),
+            phone: next.phone || accounts[emailKey].phone || '',
+            address: next.address ?? accounts[emailKey].address ?? '',
+            city: next.city ?? accounts[emailKey].city ?? '',
+            pincode: next.pincode ?? accounts[emailKey].pincode ?? '',
+          }
+          lsSet('ember-accounts', accounts)
+        }
+      }
+      return next
+    })
+  }
+
+  function registerUser({ name, email, phone, password }) {
+    const cleanEmail = email.trim()
+    const emailKey = cleanEmail.toLowerCase()
+    const accounts = lsGet('ember-accounts', {})
+    if (accounts[emailKey]?.registeredViaSignup) {
+      return {
+        ok: false,
+        code: 'ACCOUNT_EXISTS',
+        error: 'Account already exists with this email. Please sign in instead.',
+      }
+    }
+    const accountRecord = {
+      name: name.trim(),
+      email: cleanEmail,
+      phone: phone.trim(),
+      address: user?.address || '',
+      city: user?.city || '',
+      pincode: user?.pincode || '',
+      password,
+      registeredViaSignup: true,
+    }
+    accounts[emailKey] = accountRecord
+    lsSet('ember-accounts', accounts)
+
+    const sessionUser = {
+      name: accountRecord.name,
+      email: accountRecord.email,
+      phone: accountRecord.phone,
+      address: accountRecord.address,
+      city: accountRecord.city,
+      pincode: accountRecord.pincode,
+      loggedIn: true,
+      remember: true,
+    }
+    setUser(sessionUser)
+    return { ok: true, user: sessionUser }
+  }
+
+  function loginUser({ email, password, remember = true }) {
+    const cleanEmail = email.trim()
+    const emailKey = cleanEmail.toLowerCase()
+    const accounts = lsGet('ember-accounts', {})
+    const existing = accounts[emailKey]
+
+    if (!existing || !existing.password || !existing.registeredViaSignup) {
+      return {
+        ok: false,
+        code: 'NO_ACCOUNT',
+        error: 'No account found with this email. Please sign up first.',
+      }
+    }
+
+    if (existing.password !== password) {
+      return {
+        ok: false,
+        code: 'WRONG_PASSWORD',
+        error: 'Incorrect password. Please try again or reset it.',
+      }
+    }
+
+    const sessionUser = {
+      name: existing.name || user?.name || defaultNameFromEmail(cleanEmail),
+      email: existing.email || cleanEmail,
+      phone: existing.phone || user?.phone || '',
+      address: existing.address || user?.address || '',
+      city: existing.city || user?.city || '',
+      pincode: existing.pincode || user?.pincode || '',
+      loggedIn: true,
+      remember,
+    }
+    setUser(sessionUser)
+    return { ok: true, user: sessionUser }
+  }
+
+  function resetPassword(email, newPassword) {
+    const cleanEmail = email.trim()
+    const emailKey = cleanEmail.toLowerCase()
+    const accounts = lsGet('ember-accounts', {})
+    if (!accounts[emailKey] || !accounts[emailKey].registeredViaSignup) {
+      return { ok: false, error: 'No account found with that email. Please create one first.' }
+    }
+    accounts[emailKey] = { ...accounts[emailKey], password: newPassword }
+    lsSet('ember-accounts', accounts)
+    return { ok: true }
+  }
+
+  function logoutUser() {
+    localStorage.removeItem('ember-user')
+    setUser({ loggedIn: false })
+  }
 
   // ── useEffect: sync cart to localStorage ─────────────────────────────────
   useEffect(() => {
@@ -237,8 +395,11 @@ export function AppProvider({ children }) {
     }
   }
 
+  const isLoggedIn = Boolean(user?.loggedIn)
+
   const value = {
     theme, setTheme, dietFilter, setDietFilter,
+    user, isLoggedIn, updateProfile, registerUser, loginUser, resetPassword, logoutUser,
     cart, addToCart, changeQty, clearCart, cartCount,
     cartTotal: itemTotal,
     coupon, applyCoupon, removeCoupon,

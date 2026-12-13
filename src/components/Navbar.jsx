@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAppContext } from '../context/AppContext'
 
 export default function Navbar() {
-  const { theme, setTheme, dietFilter, setDietFilter, cartCount, itemTotal, setCartOpen } = useAppContext()
+  const { theme, setTheme, dietFilter, setDietFilter, cartCount, itemTotal, setCartOpen, user, isLoggedIn, logoutUser, showToast } = useAppContext()
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const navRef = useRef(null)
@@ -106,7 +106,18 @@ export default function Navbar() {
             </svg>
           </NavLink>
 
-          <NavLink to="/login" className="nav-auth-btn">Sign In</NavLink>
+          {isLoggedIn ? (
+            <NavLink to="/profile" className="nav-user-pill" title="View your profile">
+              <span className="nav-user-avatar">
+                {(user?.name || user?.email || 'E').trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="nav-user-name">
+                {(user?.name || user?.email?.split('@')[0] || 'Account').split(' ')[0]}
+              </span>
+            </NavLink>
+          ) : (
+            <NavLink to="/login" className="nav-auth-btn">Sign In</NavLink>
+          )}
 
           <NavLink to="/explore" className="btn btn-primary">Order now</NavLink>
 
@@ -133,8 +144,24 @@ export default function Navbar() {
         <NavLink to="/restaurants">Restaurants</NavLink>
         <NavLink to="/offers">Offers</NavLink>
         <NavLink to="/profile">Profile</NavLink>
-        <NavLink to="/login">Sign In</NavLink>
-        <NavLink to="/signup">Register</NavLink>
+        {isLoggedIn ? (
+          <button
+            type="button"
+            className="mobile-nav-logout"
+            onClick={() => {
+              logoutUser()
+              showToast('Signed out', '#8C8175')
+              navigate('/login')
+            }}
+          >
+            Log Out
+          </button>
+        ) : (
+          <>
+            <NavLink to="/login">Sign In</NavLink>
+            <NavLink to="/signup">Register</NavLink>
+          </>
+        )}
       </div>
 
       {/* Floating cart — exact original HTML structure */}
