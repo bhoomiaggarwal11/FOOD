@@ -4,7 +4,7 @@
 A modern food discovery and ordering experience, designed to make finding your next favourite meal feel effortless. Explore dishes, browse restaurants, build your cart, and follow the journey from kitchen to doorstep.
 
 <p align="center">
-  <a href="https://bhoomiaggarwall11.github.io/FOOD/">
+  <a href="https://bhoomiaggarwal11.github.io/FOOD/">
     <strong>🍽️ Explore the Live Website →</strong>
   </a>
 </p>
